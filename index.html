@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Portfolio Tracker | Stock Portfolio Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f2e;
+            --bg-hover: #232a3b;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #22c55e;
+            --success-glow: rgba(34, 197, 94, 0.3);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.3);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: rgba(148, 163, 184, 0.1);
+            --gradient-1: linear-gradient(135deg, #6366f1, #a855f7);
+            --gradient-2: linear-gradient(135deg, #22c55e, #06b6d4);
+            --gradient-3: linear-gradient(135deg, #ef4444, #f97316);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.1; }
+            25% { transform: translateY(-100px) translateX(50px); opacity: 0.4; }
+            50% { transform: translateY(-50px) translateX(-30px); opacity: 0.2; }
+            75% { transform: translateY(-150px) translateX(20px); opacity: 0.3; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px; height: 44px;
+            background: var(--gradient-1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            border: none;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 25px var(--accent-glow);
+        }
+
+        .btn-success {
+            background: var(--success);
+            border: none;
+            box-shadow: 0 4px 15px var(--success-glow);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 6px 25px var(--success-glow);
+        }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .summary-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 3px;
+            background: var(--gradient-1);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .summary-card:hover::before { opacity: 1; }
+        .summary-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        .card-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .card-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .positive {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+        }
+
+        .negative {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+
+        .card-icon {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .icon-purple { background: rgba(99, 102, 241, 0.15); color: var(--accent); }
+        .icon-green { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+        .icon-red { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .icon-blue { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 900px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .chart-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .chart-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-secondary);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .chart-tab {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chart-tab.active {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        .pie-container {
+            position: relative;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pie-legend {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .legend-item:hover {
+            border-color: var(--accent);
+            background: var(--bg-hover);
+        }
+
+        .legend-color {
+            width: 12px; height: 12px;
+            border-radius: 3px;
+        }
+
+        .legend-text {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .legend-value {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Portfolio Table */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            width: 280px;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-hover);
+        }
+
+        tbody td {
+            padding: 16px;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stock-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stock-symbol {
+            width: 44px; height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .stock-details h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .stock-details span {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .pnl-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .mini-chart {
+            width: 80px;
+            height: 30px;
+        }
+
+        /* Add Stock Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            width: 90%;
+            max-width: 480px;
+            transform: scale(0.95);
+            transition: transform 0.3s;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+        }
+
+        .modal-close {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+            padding: 14px;
+            font-size: 15px;
+        }
+
+        /* Stock Detail Panel */
+        .detail-panel {
+            position: fixed;
+            right: -420px;
+            top: 0;
+            width: 400px;
+            height: 100%;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            z-index: 999;
+            transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+            box-shadow: -10px 0 40px rgba(0,0,0,0.4);
+        }
+
+        .detail-panel.active {
+            right: 0;
+        }
+
+        .detail-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 10;
+        }
+
+        .detail-close {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .detail-close:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .detail-body {
+            padding: 24px;
+        }
+
+        .detail-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .detail-stat-value {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .detail-chart-container {
+            height: 200px;
+            margin: 20px 0;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-hover);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .summary-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 16px; align-items: flex-start; }
+            .detail-panel { width: 100%; right: -100%; }
+            .detail-panel.active { right: 0; }
+            .search-box { width: 100%; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: slideUp 0.5s ease forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="bg-particles" id="particles"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header animate-in">
+            <div class="logo">
+                <div class="logo-icon">📈</div>
+                <div>
+                    <h1>Portfolio Tracker</h1>
+                    <p>AI-Powered Investment Dashboard</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn" onclick="openAddModal()">
+                    <span>➕</span> Add Stock
+                </button>
+                <button class="btn btn-primary" onclick="downloadReport()">
+                    <span>📥</span> Download Report
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary-grid">
+            <div class="summary-card animate-in delay-1">
+                <div class="card-label">Total Portfolio Value</div>
+                <div class="card-value" id="totalValue">$0.00</div>
+                <div class="card-change positive" id="totalChange">
+                    <span>▲</span> <span id="totalChangeText">+0.00%</span>
+                </div>
+                <div class="card-icon icon-purple">💰</div>
+            </div>
+            <div class="summary-card animate-in delay-2">
+                <div class="card-label">Unrealized P&L</div>
+                <div class="card-value" id="totalPnL">$0.00</div>
+                <div class="card-change positive" id="pnlChange">
+                    <span>▲</span> <span id="pnlChangeText">+0.00%</span>
+                </div>
+                <div class="card-icon icon-green">📊</div>
+            </div>
+            <div class="summary-card animate-in delay-3">
+                <div class="card-label">Day's Gain/Loss</div>
+                <div class="card-value" id="dayGain">$0.00</div>
+                <div class="card-change positive" id="dayChange">
+                    <span>▲</span> <span id="dayChangeText">+0.00%</span>
+                </div>
+                <div class="card-icon icon-blue">⚡</div>
+            </div>
+            <div class="summary-card animate-in delay-4">
+                <div class="card-label">Total Cost Basis</div>
+                <div class="card-value" id="totalCost">$0.00</div>
+                <div class="card-change" style="background: rgba(148,163,184,0.15); color: var(--text-secondary);">
+                    <span>📅</span> <span>Since inception</span>
+                </div>
+                <div class="card-icon icon-red">🏦</div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <div class="chart-card animate-in delay-2">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Portfolio Performance</div>
+                        <div class="chart-subtitle">Track your gains over time</div>
+                    </div>
+                    <div class="chart-tabs">
+                        <button class="chart-tab active" onclick="switchChartTab(this, 'pnl')">P&L</button>
+                        <button class="chart-tab" onclick="switchChartTab(this, 'value')">Value</button>
+                        <button class="chart-tab" onclick="switchChartTab(this, 'cost')">Cost</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card animate-in delay-3">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Portfolio Allocation</div>
+                        <div class="chart-subtitle">Click slices for details</div>
+                    </div>
+                </div>
+                <div class="pie-container">
+                    <canvas id="allocationChart"></canvas>
+                </div>
+                <div class="pie-legend" id="pieLegend"></div>
+            </div>
+        </div>
+
+        <!-- Portfolio Table -->
+        <div class="table-card animate-in delay-4">
+            <div class="table-header">
+                <div>
+                    <div class="chart-title">Holdings</div>
+                    <div class="chart-subtitle">Click any row for detailed analysis</div>
+                </div>
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" placeholder="Search stocks..." id="searchInput" oninput="filterStocks()">
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Stock</th>
+                            <th>Shares</th>
+                            <th>Price</th>
+                            <th>Cost Basis</th>
+                            <th>Market Value</th>
+                            <th>Unrealized P&L</th>
+                            <th>Weight</th>
+                            <th>Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody id="portfolioTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Stock Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add New Stock</h2>
+                <button class="modal-close" onclick="closeAddModal()">✕</button>
+            </div>
+            <div class="form-group">
+                <label>Stock Symbol</label>
+                <input type="text" id="newSymbol" placeholder="e.g. GOOGL" maxlength="5">
+            </div>
+            <div class="form-group">
+                <label>Company Name</label>
+                <input type="text" id="newName" placeholder="e.g. Alphabet Inc.">
+            </div>
+            <div class="form-group">
+                <label>Sector</label>
+                <select id="newSector">
+                    <option value="Technology">Technology</option>
+                    <option value="Financials">Financials</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Consumer">Consumer</option>
+                    <option value="Energy">Energy</option>
+                    <option value="Automotive">Automotive</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Shares</label>
+                    <input type="number" id="newShares" placeholder="0" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Current Price</label>
+                    <input type="number" id="newPrice" placeholder="0.00" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Cost Basis (per share)</label>
+                <input type="number" id="newCost" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="addStock()">
+                <span>➕</span> Add to Portfolio
+            </button>
+        </div>
+    </div>
+
+    <!-- Stock Detail Panel -->
+    <div class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+            <button class="detail-close" onclick="closeDetailPanel()">✕</button>
+            <div class="stock-info" style="margin-top: 8px;">
+                <div class="stock-symbol" id="detailSymbol" style="width: 52px; height: 52px; font-size: 15px;">--</div>
+                <div class="stock-details">
+                    <h4 id="detailName">--</h4>
+                    <span id="detailSector">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="detail-body">
+            <div class="detail-chart-container">
+                <canvas id="detailChart"></canvas>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Current Price</span>
+                <span class="detail-stat-value" id="detailPrice">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Shares Held</span>
+                <span class="detail-stat-value" id="detailShares">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Cost Basis</span>
+                <span class="detail-stat-value" id="detailCost">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Market Value</span>
+                <span class="detail-stat-value" id="detailMarket">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Unrealized P&L</span>
+                <span class="detail-stat-value" id="detailPnL">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Return %</span>
+                <span class="detail-stat-value" id="detailReturn">--</span>
+            </div>
+            <div class="detail-stat">
+                <span class="detail-stat-label">Portfolio Weight</span>
+                <span class="detail-stat-value" id="detailWeight">--</span>
+            </div>
+            <div style="margin-top: 24px;">
+                <button class="btn btn-primary btn-full" onclick="removeCurrentStock()">
+                    <span>🗑️</span> Remove from Portfolio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <div class="toast-icon icon-green" id="toastIcon">✓</div>
+        <div>
+            <div style="font-weight: 600;" id="toastTitle">Success</div>
+            <div style="font-size: 13px; color: var(--text-secondary);" id="toastMessage">Operation completed</div>
+        </div>
+    </div>
+
+    <script>
+
+        // Portfolio Data - 5 stocks with realistic May 2026 prices
+        let portfolio = [
+            {"symbol": "NVDA", "name": "NVIDIA Corporation", "sector": "Technology", "shares": 15, "current_price": 177.50, "cost_basis": 165.00, "market_value": 2662.50, "cost_value": 2475.00, "unrealized_pnl": 187.50, "pnl_pct": 7.58, "weight": 6.18},
+            {"symbol": "AAPL", "name": "Apple Inc.", "sector": "Technology", "shares": 50, "current_price": 276.40, "cost_basis": 250.00, "market_value": 13820.00, "cost_value": 12500.00, "unrealized_pnl": 1320.00, "pnl_pct": 10.56, "weight": 32.08},
+            {"symbol": "MSFT", "name": "Microsoft Corporation", "sector": "Technology", "shares": 20, "current_price": 373.00, "cost_basis": 400.00, "market_value": 7460.00, "cost_value": 8000.00, "unrealized_pnl": -540.00, "pnl_pct": -6.75, "weight": 17.32},
+            {"symbol": "TSLA", "name": "Tesla Inc.", "sector": "Automotive", "shares": 30, "current_price": 381.40, "cost_basis": 350.00, "market_value": 11442.00, "cost_value": 10500.00, "unrealized_pnl": 942.00, "pnl_pct": 8.97, "weight": 26.56},
+            {"symbol": "JPM", "name": "JPMorgan Chase & Co.", "sector": "Financials", "shares": 25, "current_price": 307.97, "cost_basis": 280.00, "market_value": 7699.25, "cost_value": 7000.00, "unrealized_pnl": 699.25, "pnl_pct": 9.99, "weight": 17.87}
+        ];
+
+        // Historical price data (90 days)
+        const historicalData = {};
+
+        // Generate realistic historical data
+        function generateHistoricalData() {
+            const symbols = ["NVDA", "AAPL", "MSFT", "TSLA", "JPM"];
+            const basePrices = [177.50, 276.40, 373.00, 381.40, 307.97];
+            const volatilities = [0.025, 0.015, 0.012, 0.030, 0.010];
+
+            const endDate = new Date("2026-05-01");
+            const startDate = new Date(endDate);
+            startDate.setDate(startDate.getDate() - 90);
+
+            for (let i = 0; i < symbols.length; i++) {
+                const symbol = symbols[i];
+                const basePrice = basePrices[i];
+                const vol = volatilities[i];
+
+                let currentPrice = basePrice * 0.92;
+                let date = new Date(startDate);
+
+                historicalData[symbol] = { dates: [], prices: [] };
+
+                while (date <= endDate) {
+                    if (date.getDay() !== 0 && date.getDay() !== 6) {
+                        const change = (Math.random() - 0.48) * vol;
+                        currentPrice = currentPrice * (1 + change);
+
+                        historicalData[symbol].dates.push(date.toISOString().split('T')[0]);
+                        historicalData[symbol].prices.push(parseFloat(currentPrice.toFixed(2)));
+                    }
+                    date.setDate(date.getDate() + 1);
+                }
+
+                // Ensure last price matches current
+                const lastIdx = historicalData[symbol].prices.length - 1;
+                historicalData[symbol].prices[lastIdx] = basePrice;
+            }
+        }
+
+        generateHistoricalData();
+
+        // P&L History
+        let pnlHistory = [];
+        function generatePnLHistory() {
+            pnlHistory = [];
+            const dates = historicalData["NVDA"].dates;
+
+            for (let i = 0; i < dates.length; i++) {
+                let totalValue = 0;
+                let totalCost = 0;
+
+                portfolio.forEach(stock => {
+                    const price = historicalData[stock.symbol].prices[i];
+                    totalValue += price * stock.shares;
+                    totalCost += stock.cost_basis * stock.shares;
+                });
+
+                pnlHistory.push({
+                    date: dates[i],
+                    value: parseFloat(totalValue.toFixed(2)),
+                    cost: parseFloat(totalCost.toFixed(2)),
+                    pnl: parseFloat((totalValue - totalCost).toFixed(2))
+                });
+            }
+        }
+
+        generatePnLHistory();
+
+        // Chart instances
+        let performanceChart = null;
+        let allocationChart = null;
+        let detailChart = null;
+        let currentDetailSymbol = null;
+
+        // Colors
+        const colors = {
+            primary: '#6366f1',
+            primaryLight: 'rgba(99, 102, 241, 0.15)',
+            success: '#22c55e',
+            successLight: 'rgba(34, 197, 94, 0.15)',
+            danger: '#ef4444',
+            dangerLight: 'rgba(239, 68, 68, 0.15)',
+            accent: '#a855f7',
+            chartColors: ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#14b8a6', '#f97316'],
+            grid: 'rgba(148, 163, 184, 0.08)',
+            text: '#94a3b8'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            updateSummary();
+            renderTable();
+            initPerformanceChart();
+            initAllocationChart();
+        });
+
+        // Create background particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // Format currency
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(value);
+        }
+
+        // Format percentage
+        function formatPercent(value) {
+            const sign = value >= 0 ? '+' : '';
+            return sign + value.toFixed(2) + '%';
+        }
+
+        // Update summary cards
+        function updateSummary() {
+            let totalValue = 0;
+            let totalCost = 0;
+            let totalPnL = 0;
+            let dayGain = 0;
+
+            portfolio.forEach(stock => {
+                totalValue += stock.market_value;
+                totalCost += stock.cost_value;
+                totalPnL += stock.unrealized_pnl;
+
+                // Simulate daily change
+                const dailyChange = (Math.random() - 0.45) * 0.015;
+                dayGain += stock.market_value * dailyChange;
+            });
+
+            const totalPnLPct = totalCost > 0 ? (totalPnL / totalCost) * 100 : 0;
+            const dayGainPct = totalValue > 0 ? (dayGain / totalValue) * 100 : 0;
+
+            document.getElementById('totalValue').textContent = formatCurrency(totalValue);
+            document.getElementById('totalCost').textContent = formatCurrency(totalCost);
+            document.getElementById('totalPnL').textContent = formatCurrency(totalPnL);
+            document.getElementById('dayGain').textContent = formatCurrency(dayGain);
+
+            // Update change indicators
+            updateChangeIndicator('totalChange', 'totalChangeText', dayGainPct);
+            updateChangeIndicator('pnlChange', 'pnlChangeText', totalPnLPct);
+            updateChangeIndicator('dayChange', 'dayChangeText', dayGainPct);
+        }
+
+        function updateChangeIndicator(elementId, textId, value) {
+            const el = document.getElementById(elementId);
+            const text = document.getElementById(textId);
+
+            el.className = 'card-change ' + (value >= 0 ? 'positive' : 'negative');
+            el.querySelector('span').textContent = value >= 0 ? '▲' : '▼';
+            text.textContent = formatPercent(value);
+        }
+
+        // Render portfolio table
+        function renderTable(filter = '') {
+            const tbody = document.getElementById('portfolioTable');
+            tbody.innerHTML = '';
+
+            const filtered = portfolio.filter(s => 
+                s.symbol.toLowerCase().includes(filter.toLowerCase()) ||
+                s.name.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            filtered.forEach((stock, index) => {
+                const tr = document.createElement('tr');
+                tr.style.animationDelay = (index * 0.05) + 's';
+                tr.className = 'animate-in';
+
+                const isPositive = stock.unrealized_pnl >= 0;
+                const pnlClass = isPositive ? 'positive' : 'negative';
+                const pnlIcon = isPositive ? '▲' : '▼';
+
+                // Generate mini sparkline
+                const sparklineData = historicalData[stock.symbol].prices.slice(-20);
+                const sparklineSvg = generateSparkline(sparklineData, isPositive);
+
+                tr.innerHTML = `
+                    <td>
+                        <div class="stock-info">
+                            <div class="stock-symbol" style="background: ${colors.chartColors[index % colors.chartColors.length]}20; color: ${colors.chartColors[index % colors.chartColors.length]};">
+                                ${stock.symbol.substring(0, 2)}
+                            </div>
+                            <div class="stock-details">
+                                <h4>${stock.symbol}</h4>
+                                <span>${stock.name}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${stock.shares.toLocaleString()}</td>
+                    <td>${formatCurrency(stock.current_price)}</td>
+                    <td>${formatCurrency(stock.cost_basis)}</td>
+                    <td><strong>${formatCurrency(stock.market_value)}</strong></td>
+                    <td>
+                        <span class="pnl-badge ${pnlClass}">
+                            ${pnlIcon} ${formatCurrency(stock.unrealized_pnl)}
+                        </span>
+                    </td>
+                    <td>${stock.weight.toFixed(1)}%</td>
+                    <td>${sparklineSvg}</td>
+                `;
+
+                tr.onclick = () => openDetailPanel(stock.symbol);
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Generate SVG sparkline
+        function generateSparkline(data, positive) {
+            const width = 80;
+            const height = 30;
+            const min = Math.min(...data);
+            const max = Math.max(...data);
+            const range = max - min || 1;
+
+            const points = data.map((val, i) => {
+                const x = (i / (data.length - 1)) * width;
+                const y = height - ((val - min) / range) * height;
+                return `${x},${y}`;
+            }).join(' ');
+
+            const color = positive ? colors.success : colors.danger;
+
+            return `<svg width="${width}" height="${height}" class="mini-chart">
+                <polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="${width}" cy="${height - ((data[data.length-1] - min) / range) * height}" r="2" fill="${color}"/>
+            </svg>`;
+        }
+
+        // Filter stocks
+        function filterStocks() {
+            const filter = document.getElementById('searchInput').value;
+            renderTable(filter);
+        }
+
+        // Initialize Performance Chart
+        function initPerformanceChart() {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+
+            const dates = pnlHistory.map(d => {
+                const date = new Date(d.date);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            });
+
+            const pnlData = pnlHistory.map(d => d.pnl);
+
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'P&L',
+                        data: pnlData,
+                        borderColor: colors.primary,
+                        backgroundColor: (ctx) => {
+                            const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 320);
+                            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.3)');
+                            gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+                            return gradient;
+                        },
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: colors.primary,
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1f2e',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(148, 163, 184, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: (ctx) => 'P&L: ' + formatCurrency(ctx.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: colors.text,
+                                font: { size: 11 },
+                                maxTicksLimit: 8
+                            }
+                        },
+                        y: {
+                            grid: { color: colors.grid },
+                            ticks: {
+                                color: colors.text,
+                                font: { size: 11 },
+                                callback: (val) => '$' + (val / 1000).toFixed(1) + 'k'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Switch chart tab
+        function switchChartTab(btn, type) {
+            document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+
+            let data, label, color;
+
+            switch(type) {
+                case 'pnl':
+                    data = pnlHistory.map(d => d.pnl);
+                    label = 'P&L';
+                    color = colors.primary;
+                    break;
+                case 'value':
+                    data = pnlHistory.map(d => d.value);
+                    label = 'Portfolio Value';
+                    color = colors.success;
+                    break;
+                case 'cost':
+                    data = pnlHistory.map(d => d.cost);
+                    label = 'Cost Basis';
+                    color = colors.accent;
+                    break;
+            }
+
+            performanceChart.data.datasets[0].data = data;
+            performanceChart.data.datasets[0].label = label;
+            performanceChart.data.datasets[0].borderColor = color;
+            performanceChart.data.datasets[0].backgroundColor = (ctx) => {
+                const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 320);
+                gradient.addColorStop(0, color + '40');
+                gradient.addColorStop(1, color + '00');
+                return gradient;
+            };
+            performanceChart.update('active');
+        }
+
+        // Initialize Allocation Chart
+        function initAllocationChart() {
+            const ctx = document.getElementById('allocationChart').getContext('2d');
+
+            const labels = portfolio.map(s => s.symbol);
+            const data = portfolio.map(s => s.market_value);
+            const bgColors = portfolio.map((_, i) => colors.chartColors[i % colors.chartColors.length]);
+
+            allocationChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderColor: '#1a1f2e',
+                        borderWidth: 3,
+                        hoverOffset: 15,
+                        hoverBorderColor: '#fff',
+                        hoverBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1f2e',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(148, 163, 184, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = ((ctx.raw / data.reduce((a,b) => a+b, 0)) * 100).toFixed(1);
+                                    return `${ctx.label}: ${formatCurrency(ctx.raw)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            openDetailPanel(labels[index]);
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: true,
+                        duration: 1200,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+
+            // Generate custom legend
+            const legendContainer = document.getElementById('pieLegend');
+            legendContainer.innerHTML = '';
+
+            portfolio.forEach((stock, i) => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="legend-color" style="background: ${bgColors[i]}"></div>
+                    <span class="legend-text">${stock.symbol}</span>
+                    <span class="legend-value">${stock.weight.toFixed(1)}%</span>
+                `;
+                item.onclick = () => openDetailPanel(stock.symbol);
+                legendContainer.appendChild(item);
+            });
+        }
+
+        // Open detail panel
+        function openDetailPanel(symbol) {
+            const stock = portfolio.find(s => s.symbol === symbol);
+            if (!stock) return;
+
+            currentDetailSymbol = symbol;
+
+            const colorIndex = portfolio.indexOf(stock) % colors.chartColors.length;
+            const stockColor = colors.chartColors[colorIndex];
+
+            document.getElementById('detailSymbol').textContent = stock.symbol.substring(0, 2);
+            document.getElementById('detailSymbol').style.background = stockColor + '20';
+            document.getElementById('detailSymbol').style.color = stockColor;
+            document.getElementById('detailName').textContent = stock.name;
+            document.getElementById('detailSector').textContent = stock.sector;
+            document.getElementById('detailPrice').textContent = formatCurrency(stock.current_price);
+            document.getElementById('detailShares').textContent = stock.shares.toLocaleString();
+            document.getElementById('detailCost').textContent = formatCurrency(stock.cost_basis);
+            document.getElementById('detailMarket').textContent = formatCurrency(stock.market_value);
+
+            const pnlEl = document.getElementById('detailPnL');
+            pnlEl.textContent = formatCurrency(stock.unrealized_pnl);
+            pnlEl.style.color = stock.unrealized_pnl >= 0 ? colors.success : colors.danger;
+
+            const returnEl = document.getElementById('detailReturn');
+            returnEl.textContent = formatPercent(stock.pnl_pct);
+            returnEl.style.color = stock.pnl_pct >= 0 ? colors.success : colors.danger;
+
+            document.getElementById('detailWeight').textContent = stock.weight.toFixed(2) + '%';
+
+            // Render detail chart
+            renderDetailChart(symbol);
+
+            document.getElementById('detailPanel').classList.add('active');
+        }
+
+        // Render detail chart
+        function renderDetailChart(symbol) {
+            const ctx = document.getElementById('detailChart');
+
+            if (detailChart) {
+                detailChart.destroy();
+            }
+
+            const data = historicalData[symbol];
+            const dates = data.dates.map(d => {
+                const date = new Date(d);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            });
+            const prices = data.prices;
+
+            const stock = portfolio.find(s => s.symbol === symbol);
+            const isPositive = stock.unrealized_pnl >= 0;
+            const color = isPositive ? colors.success : colors.danger;
+
+            detailChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Price',
+                        data: prices,
+                        borderColor: color,
+                        backgroundColor: (ctx) => {
+                            const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+                            gradient.addColorStop(0, color + '30');
+                            gradient.addColorStop(1, color + '00');
+                            return gradient;
+                        },
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1f2e',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(148, 163, 184, 0.1)',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: false,
+                            callbacks: {
+                                label: (ctx) => 'Price: ' + formatCurrency(ctx.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: colors.text,
+                                font: { size: 10 },
+                                maxTicksLimit: 6
+                            }
+                        },
+                        y: {
+                            grid: { color: colors.grid },
+                            ticks: {
+                                color: colors.text,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Close detail panel
+        function closeDetailPanel() {
+            document.getElementById('detailPanel').classList.remove('active');
+            currentDetailSymbol = null;
+        }
+
+        // Remove current stock
+        function removeCurrentStock() {
+            if (!currentDetailSymbol) return;
+
+            portfolio = portfolio.filter(s => s.symbol !== currentDetailSymbol);
+
+            // Recalculate weights
+            const totalValue = portfolio.reduce((sum, s) => sum + s.market_value, 0);
+            portfolio.forEach(s => {
+                s.weight = (s.market_value / totalValue) * 100;
+            });
+
+            // Regenerate P&L history
+            generatePnLHistory();
+
+            // Update everything
+            updateSummary();
+            renderTable();
+
+            if (allocationChart) allocationChart.destroy();
+            initAllocationChart();
+
+            if (performanceChart) performanceChart.destroy();
+            initPerformanceChart();
+
+            closeDetailPanel();
+            showToast('Stock Removed', `${currentDetailSymbol} has been removed from your portfolio.`, 'success');
+        }
+
+        // Add stock modal
+        function openAddModal() {
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('active');
+            // Clear inputs
+            document.getElementById('newSymbol').value = '';
+            document.getElementById('newName').value = '';
+            document.getElementById('newShares').value = '';
+            document.getElementById('newPrice').value = '';
+            document.getElementById('newCost').value = '';
+        }
+
+        function addStock() {
+            const symbol = document.getElementById('newSymbol').value.toUpperCase().trim();
+            const name = document.getElementById('newName').value.trim();
+            const sector = document.getElementById('newSector').value;
+            const shares = parseInt(document.getElementById('newShares').value);
+            const price = parseFloat(document.getElementById('newPrice').value);
+            const cost = parseFloat(document.getElementById('newCost').value) || price;
+
+            if (!symbol || !name || !shares || !price) {
+                showToast('Error', 'Please fill in all required fields.', 'error');
+                return;
+            }
+
+            if (portfolio.find(s => s.symbol === symbol)) {
+                showToast('Error', `${symbol} is already in your portfolio.`, 'error');
+                return;
+            }
+
+            const marketValue = price * shares;
+            const costValue = cost * shares;
+            const pnl = marketValue - costValue;
+            const pnlPct = (pnl / costValue) * 100;
+
+            const newStock = {
+                symbol,
+                name,
+                sector,
+                shares,
+                current_price: price,
+                cost_basis: cost,
+                market_value: marketValue,
+                cost_value: costValue,
+                unrealized_pnl: pnl,
+                pnl_pct: pnlPct,
+                weight: 0
+            };
+
+            portfolio.push(newStock);
+
+            // Generate historical data for new stock
+            const basePrice = price;
+            let currentPrice = basePrice * 0.92;
+            const endDate = new Date("2026-05-01");
+            const startDate = new Date(endDate);
+            startDate.setDate(startDate.getDate() - 90);
+
+            historicalData[symbol] = { dates: [], prices: [] };
+            let date = new Date(startDate);
+
+            while (date <= endDate) {
+                if (date.getDay() !== 0 && date.getDay() !== 6) {
+                    const change = (Math.random() - 0.48) * 0.02;
+                    currentPrice = currentPrice * (1 + change);
+                    historicalData[symbol].dates.push(date.toISOString().split('T')[0]);
+                    historicalData[symbol].prices.push(parseFloat(currentPrice.toFixed(2)));
+                }
+                date.setDate(date.getDate() + 1);
+            }
+            const lastIdx = historicalData[symbol].prices.length - 1;
+            historicalData[symbol].prices[lastIdx] = basePrice;
+
+            // Recalculate weights
+            const totalValue = portfolio.reduce((sum, s) => sum + s.market_value, 0);
+            portfolio.forEach(s => {
+                s.weight = (s.market_value / totalValue) * 100;
+            });
+
+            // Regenerate P&L history
+            generatePnLHistory();
+
+            // Update everything
+            updateSummary();
+            renderTable();
+
+            if (allocationChart) allocationChart.destroy();
+            initAllocationChart();
+
+            if (performanceChart) performanceChart.destroy();
+            initPerformanceChart();
+
+            closeAddModal();
+            showToast('Stock Added', `${symbol} has been added to your portfolio.`, 'success');
+        }
+
+        // Download Report (PDF)
+        async function downloadReport() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Header
+            doc.setFillColor(10, 14, 26);
+            doc.rect(0, 0, 210, 40, 'F');
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Portfolio Report', 20, 25);
+
+            doc.setFontSize(11);
+            doc.setTextColor(148, 163, 184);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, 20, 33);
+
+            // Summary section
+            let y = 55;
+            doc.setFontSize(14);
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Portfolio Summary', 20, y);
+
+            y += 12;
+            const totalValue = portfolio.reduce((sum, s) => sum + s.market_value, 0);
+            const totalCost = portfolio.reduce((sum, s) => sum + s.cost_value, 0);
+            const totalPnL = totalValue - totalCost;
+            const totalPnLPct = (totalPnL / totalCost) * 100;
+
+            const summaryData = [
+                ['Total Portfolio Value', formatCurrency(totalValue)],
+                ['Total Cost Basis', formatCurrency(totalCost)],
+                ['Unrealized P&L', formatCurrency(totalPnL)],
+                ['Return %', formatPercent(totalPnLPct)]
+            ];
+
+            doc.autoTable({
+                startY: y,
+                head: [['Metric', 'Value']],
+                body: summaryData,
+                theme: 'grid',
+                headStyles: { fillColor: [99, 102, 241], textColor: 255, fontStyle: 'bold' },
+                bodyStyles: { fillColor: [26, 31, 46], textColor: 255 },
+                alternateRowStyles: { fillColor: [17, 24, 39] },
+                styles: { fontSize: 11, cellPadding: 6 },
+                margin: { left: 20, right: 20 }
+            });
+
+            y = doc.lastAutoTable.finalY + 15;
+
+            // Holdings table
+            doc.setFontSize(14);
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Holdings Detail', 20, y);
+
+            const tableData = portfolio.map(s => [
+                s.symbol,
+                s.name,
+                s.shares.toString(),
+                formatCurrency(s.current_price),
+                formatCurrency(s.cost_basis),
+                formatCurrency(s.market_value),
+                formatCurrency(s.unrealized_pnl),
+                s.weight.toFixed(1) + '%'
+            ]);
+
+            doc.autoTable({
+                startY: y + 8,
+                head: [['Symbol', 'Name', 'Shares', 'Price', 'Cost', 'Value', 'P&L', 'Weight']],
+                body: tableData,
+                theme: 'grid',
+                headStyles: { fillColor: [99, 102, 241], textColor: 255, fontStyle: 'bold' },
+                bodyStyles: { fillColor: [26, 31, 46], textColor: 255 },
+                alternateRowStyles: { fillColor: [17, 24, 39] },
+                styles: { fontSize: 9, cellPadding: 4 },
+                margin: { left: 20, right: 20 },
+                columnStyles: {
+                    0: { cellWidth: 20 },
+                    1: { cellWidth: 'auto' }
+                }
+            });
+
+            y = doc.lastAutoTable.finalY + 15;
+
+            // Sector breakdown
+            doc.setFontSize(14);
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Sector Breakdown', 20, y);
+
+            const sectorMap = {};
+            portfolio.forEach(s => {
+                if (!sectorMap[s.sector]) {
+                    sectorMap[s.sector] = { value: 0, pnl: 0 };
+                }
+                sectorMap[s.sector].value += s.market_value;
+                sectorMap[s.sector].pnl += s.unrealized_pnl;
+            });
+
+            const sectorData = Object.entries(sectorMap).map(([sector, data]) => [
+                sector,
+                formatCurrency(data.value),
+                ((data.value / totalValue) * 100).toFixed(1) + '%',
+                formatCurrency(data.pnl)
+            ]);
+
+            doc.autoTable({
+                startY: y + 8,
+                head: [['Sector', 'Value', 'Weight', 'P&L']],
+                body: sectorData,
+                theme: 'grid',
+                headStyles: { fillColor: [99, 102, 241], textColor: 255, fontStyle: 'bold' },
+                bodyStyles: { fillColor: [26, 31, 46], textColor: 255 },
+                alternateRowStyles: { fillColor: [17, 24, 39] },
+                styles: { fontSize: 11, cellPadding: 6 },
+                margin: { left: 20, right: 20 }
+            });
+
+            // Footer
+            const pageHeight = doc.internal.pageSize.height;
+            doc.setFillColor(10, 14, 26);
+            doc.rect(0, pageHeight - 25, 210, 25, 'F');
+            doc.setTextColor(148, 163, 184);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('AI-Powered Portfolio Tracker | Data for demonstration purposes', 105, pageHeight - 10, { align: 'center' });
+
+            doc.save('Portfolio_Report_' + new Date().toISOString().split('T')[0] + '.pdf');
+            showToast('Report Downloaded', 'Your portfolio report has been saved as PDF.', 'success');
+        }
+
+        // Toast notification
+        function showToast(title, message, type) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+
+            if (type === 'error') {
+                icon.textContent = '✕';
+                icon.className = 'toast-icon';
+                icon.style.background = colors.dangerLight;
+                icon.style.color = colors.danger;
+            } else {
+                icon.textContent = '✓';
+                icon.className = 'toast-icon';
+                icon.style.background = colors.successLight;
+                icon.style.color = colors.success;
+            }
+
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Close modals on overlay click
+        document.getElementById('addModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAddModal();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAddModal();
+                closeDetailPanel();
+            }
+        });
+
+        // Simulate live price updates
+        setInterval(() => {
+            portfolio.forEach(stock => {
+                const change = (Math.random() - 0.5) * 0.005;
+                stock.current_price = stock.current_price * (1 + change);
+                stock.market_value = stock.current_price * stock.shares;
+                stock.unrealized_pnl = stock.market_value - stock.cost_value;
+                stock.pnl_pct = (stock.unrealized_pnl / stock.cost_value) * 100;
+            });
+
+            const totalValue = portfolio.reduce((sum, s) => sum + s.market_value, 0);
+            portfolio.forEach(s => {
+                s.weight = (s.market_value / totalValue) * 100;
+            });
+
+            updateSummary();
+            renderTable(document.getElementById('searchInput').value);
+
+            // Update allocation chart
+            if (allocationChart) {
+                allocationChart.data.datasets[0].data = portfolio.map(s => s.market_value);
+                allocationChart.update('none');
+            }
+
+            // Update detail panel if open
+            if (currentDetailSymbol) {
+                const stock = portfolio.find(s => s.symbol === currentDetailSymbol);
+                if (stock) {
+                    document.getElementById('detailPrice').textContent = formatCurrency(stock.current_price);
+                    document.getElementById('detailMarket').textContent = formatCurrency(stock.market_value);
+                    document.getElementById('detailPnL').textContent = formatCurrency(stock.unrealized_pnl);
+                    document.getElementById('detailPnL').style.color = stock.unrealized_pnl >= 0 ? colors.success : colors.danger;
+                    document.getElementById('detailReturn').textContent = formatPercent(stock.pnl_pct);
+                    document.getElementById('detailReturn').style.color = stock.pnl_pct >= 0 ? colors.success : colors.danger;
+                    document.getElementById('detailWeight').textContent = stock.weight.toFixed(2) + '%';
+                }
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
